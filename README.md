@@ -54,7 +54,7 @@ The project was iterative: each step responded to what the last one showed.
   <img src="assets/results.png" width="900" alt="AUC with and without real data">
 </p>
 
-Grad-CAM shows where the evidence for "glare" comes from. On the doorway photo it follows the bright doorway and the hazy area around it; on the piano poster it sits mostly below the white glare rather than on it; and in a photo I rated 2 it lights up on the white flower petals, which is why that piece gets false alarms.
+Grad-CAM shows where the evidence for "glare" comes from. On the jazz poster it lands on the edge of the reflected light streak; on the piano poster it sits mostly below the white glare rather than on it; and in a photo I rated 2 it lights up on the white flower petals, which is why that piece gets false alarms.
 
 <p align="center">
   <img src="assets/gradcam.png" width="820" alt="Grad-CAM on four of my photos">
