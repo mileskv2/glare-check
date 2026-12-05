@@ -1,0 +1,13 @@
+torch
+torchvision
+transformers
+datasets
+scikit-learn
+scipy
+pandas
+numpy
+matplotlib
+opencv-python-headless
+pillow-heif
+ipywidgets
+requests

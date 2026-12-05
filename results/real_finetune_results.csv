@@ -1,0 +1,31 @@
+setup,test,features,head,auc,spearman,pair_acc,pick
+reference,set 2,"late_layers (chosen, synthetic only)",-,0.767,0.53,0.591,2.833
+reference,set 3,"late_layers (chosen, synthetic only)",-,0.548,0.094,,
+reference,set 2,10ep (synthetic only),-,0.876,0.701,0.727,2.167
+reference,set 3,10ep (synthetic only),-,0.607,0.2,,
+reference,set 2,bright-pixel share,-,0.667,0.493,0.693,3.0
+reference,set 3,bright-pixel share,-,0.665,0.228,,
+train set 1,set 2,late_layers_lr1e-4_10ep,logistic,0.89,0.72,0.659,2.167
+train set 1,set 3,late_layers_lr1e-4_10ep,logistic,0.661,0.382,,
+train sets 1+2,set 3,late_layers_lr1e-4_10ep,logistic,0.729,0.467,,
+leave-one-piece-out,sets 1+2,late_layers_lr1e-4_10ep,logistic,0.799,0.505,0.652,2.929
+leave-one-piece-out,set 2 part,late_layers_lr1e-4_10ep,logistic,0.867,0.676,0.682,2.5
+train set 1,set 2,late_layers_lr1e-4_10ep,ridge,0.655,0.282,0.432,3.333
+train set 1,set 3,late_layers_lr1e-4_10ep,ridge,0.513,0.067,,
+train sets 1+2,set 3,late_layers_lr1e-4_10ep,ridge,0.709,0.388,,
+leave-one-piece-out,sets 1+2,late_layers_lr1e-4_10ep,ridge,0.798,0.547,0.647,3.143
+leave-one-piece-out,set 2 part,late_layers_lr1e-4_10ep,ridge,0.743,0.465,0.614,2.833
+train set 1,set 2,imagenet,logistic,0.299,-0.432,0.409,3.0
+train set 1,set 3,imagenet,logistic,0.48,-0.016,,
+train sets 1+2,set 3,imagenet,logistic,0.59,0.227,,
+leave-one-piece-out,sets 1+2,imagenet,logistic,0.669,0.388,0.455,3.214
+leave-one-piece-out,set 2 part,imagenet,logistic,0.526,-0.01,0.568,2.5
+train set 1,set 2,imagenet,ridge,0.263,-0.463,0.409,2.833
+train set 1,set 3,imagenet,ridge,0.564,0.078,,
+train sets 1+2,set 3,imagenet,ridge,0.651,0.305,,
+leave-one-piece-out,sets 1+2,imagenet,ridge,0.647,0.39,0.54,3.143
+leave-one-piece-out,set 2 part,imagenet,ridge,0.467,-0.085,0.659,2.5
+combination,set 2,rank avg: 10ep + bright share,-,0.883,0.705,0.773,2.167
+combination,set 3,rank avg: 10ep + bright share,-,0.699,0.309,,
+combination,set 2,rank avg: late_layers + bright share,-,0.799,0.574,0.682,2.667
+combination,set 3,rank avg: late_layers + bright share,-,0.649,0.212,,

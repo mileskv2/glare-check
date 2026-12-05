@@ -1,0 +1,6 @@
+,A_set3_auc,A_set3_auc,A_set3_spearman,A_set3_spearman,B_set2_auc,B_set2_auc,B_set2_spearman,B_set2_spearman,B_set2_pair,B_set2_pair,B_follows_brightness,B_follows_brightness,B_follows_rating,B_follows_rating
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+config,,,,,,,,,,,,,,
+"a: 10ep init, brightness jitter",0.688,0.013,0.367,0.028,0.876,0.011,0.706,0.015,0.72,0.026,0.37,0.026,0.445,0.034
+"b: 10ep init, no jitter",0.701,0.003,0.384,0.005,0.849,0.005,0.67,0.008,0.705,0.023,0.384,0.035,0.412,0.045
+"c: ImageNet init, brightness jitter",0.66,0.01,0.277,0.022,0.64,0.122,0.213,0.24,0.538,0.057,-0.019,0.063,0.064,0.094

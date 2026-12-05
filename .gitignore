@@ -1,0 +1,7 @@
+Deep_Learning_Final_Glare/
+data/
+*.pt
+*.zip
+.DS_Store
+.ipynb_checkpoints/
+__pycache__/
