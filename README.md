@@ -62,8 +62,6 @@ Training used cross-entropy loss, Adam, learning rate 1e-3, batch size 32 and 3 
 
 ## How the experiments evolved
 
-The project was iterative: each step responded to what the last one showed.
-
 | What I saw | What I did next |
 |---|---|
 | The first synthetic blend looked like a faint double exposure, nothing like my photos | Wrote a second generator (window, silhouette, hotspots, darkening), later a third for my worst photos |
@@ -78,10 +76,10 @@ In total I trained 13 models: the four setups above, plus a lower learning rate,
 
 ## Results on real photos
 
-- **Pre-training and fine-tuning both matter.** Training from scratch is worst on my held-out pieces (AUC 0.24), and a new output layer on fixed ImageNet features is also below chance (0.40).
-- **A lower learning rate helped.** Every model trained at 1e-4 scores 0.79 to 0.92 on my held-out pieces, against 0.24 to 0.80 at 1e-3. Ten epochs gave the best ranking within a piece (pair accuracy 0.73; best-of-N pick 2.17, against 2.87 for a random pick and 2.00 at best).
-- **The model I chose in advance wasn't the best one.** My first photo set had only 8 clean photos, which made it too unbalanced to choose on, and run-to-run noise (0.07 AUC between two seeds) is about as big as most of the differences between experiments.
-- **None of it transfers well to other people's photos.** On the Open Images set every model trained only on synthetic data is near chance (AUC 0.50 to 0.66), and counting near-white pixels does about as well (0.67). It isn't just image quality: AUC is no better on the larger frames or where the frame detector was more confident.
+- Pre-training and fine-tuning both matter: training from scratch is worst on my held-out pieces (AUC 0.24), and a new output layer on fixed ImageNet features is also below chance (0.40).
+- A lower learning rate helped: every model trained at 1e-4 scores 0.79 to 0.92 on my held-out pieces, against 0.24 to 0.80 at 1e-3. Ten epochs gave the best ranking within a piece (pair accuracy 0.73; best-of-N pick 2.17, against 2.87 for a random pick and 2.00 at best).
+- The model I chose in advance wasn't the best one. My first photo set had only 8 clean photos, too few to choose on, and run-to-run noise (0.07 AUC between two seeds) is about as big as most of the differences between experiments.
+- None of it transfers well to other people's photos. On the Open Images set every model trained only on synthetic data is near chance (AUC 0.50 to 0.66), and counting near-white pixels does about as well (0.67). It isn't just image quality: AUC is no better on the larger frames or where the frame detector was more confident.
 
 <p align="center">
   <img src="assets/results.png" width="900" alt="AUC with and without real data">
@@ -89,7 +87,7 @@ In total I trained 13 models: the four setups above, plus a lower learning rate,
 
 ## Is the model just reading brightness?
 
-This was the question that kept coming back. Looking at photos of the same piece in the model's order, it often looked like darkest to brightest: two photos of the jazz poster with similarly strong reflections ended up far apart because one was simply a darker capture. So within each piece I compared how closely the score tracks the crop's brightness, and how closely it tracks my rating:
+This question kept coming back. Within a piece, the model's order often went from darkest to brightest photo: two photos of the jazz poster with similarly strong reflections ended up far apart because one was simply a darker capture. So within each piece I compared how closely the score follows the crop's brightness and how closely it follows my rating:
 
 | Within-piece Spearman | Score vs brightness | Score vs my rating | vs my rating, brightness removed |
 |---|---|---|---|
@@ -98,11 +96,11 @@ This was the question that kept coming back. Looking at photos of the same piece
 | lr 1e-4, 10 epochs | +0.51 | +0.28 | +0.09 |
 | bright-pixel baseline | +0.42 | +0.55 | +0.32 |
 
-My own ratings follow brightness too: a reflection adds light, so brighter captures of a piece really do tend to have more glare, and the two are hard to separate. The models follow brightness about as much as I do, but once brightness is removed they know almost nothing more, while the bright-pixel share still does. So the model ranks by overall brightness and haze and misses local cues, like a lamp reflected in a photo the phone darkened. Scaling every crop to the same brightness before scoring didn't help, so the fix has to come from training.
+My own ratings follow brightness too: a reflection adds light, so brighter captures of a piece really do tend to have more glare, and the two are hard to separate. The models follow brightness about as much as I do, but once brightness is removed they know almost nothing more, while the bright-pixel share still does. The model ranks by overall brightness and haze and misses local cues, like a lamp reflected in a photo the phone darkened. Scaling every crop to the same brightness before scoring didn't help, so a fix would have to come from training.
 
 ## Where the model looks (Grad-CAM)
 
-Grad-CAM shows where the model finds its evidence for glare and reflections. On the jazz poster it lands on the edge of the reflected light streak; on the piano poster it sits mostly below the white glare rather than on it; and in a photo I rated 2 it lights up on the white flower petals rather than on any reflection. That piece, whose background is metallic gold and silver leaf, gets the highest scores of any piece even though I rated it close to no glare.
+Grad-CAM shows which parts of the image push the glare score up. On the jazz poster it lands on the edge of the reflected light streak. On the piano poster it sits below the white glare rather than on it. In a photo I rated 2, it lights up on the white flower petals; that piece has a metallic gold and silver leaf background and gets the highest scores of any piece, even though I rated it close to no glare.
 
 <p align="center">
   <img src="assets/gradcam.png" width="820" alt="Grad-CAM on four of my photos">
@@ -112,7 +110,7 @@ Grad-CAM shows where the model finds its evidence for glare and reflections. On 
 
 Since the training data looked like the limit, after the main run I trained on my rated photos (my first set → tested on my second; both my sets → tested on other people's photos), with settings fixed in advance and every result kept.
 
-- A new final layer trained on my photos raised the AUC on other people's photos for every synthetic-trained network, from 0.61 to 0.74 for the 10-epoch model. With only 19 glare photos in that set, it's promising rather than proven.
+- A new final layer trained on my photos raised the AUC on other people's photos for every synthetic-trained network, from 0.61 to 0.74 for the 10-epoch model (only 19 glare photos in that set, so not yet conclusive).
 - Fine-tuning the last block as well gave 0.69, no better than the new layer alone, which makes sense with 128 photos.
 - Starting from plain ImageNet instead was much worse on my held-out pieces (0.33), so the synthetic training is what made the features useful.
 - Eight hand-made features (brightness, contrast, hotspot statistics) trained on my ratings did about as well on other people's photos (0.72), but much worse on my own pieces (0.71 against 0.90).
@@ -147,7 +145,7 @@ python predict.py shot1.jpg shot2.jpg shot3.jpg # several shots of one piece, be
  +17.60  retake  IMG_9415.jpg  [frame found (0.76)]
 ```
 
-The script finds the frame, crops to the glass and scores it. Ranking several shots is the more reliable use: the keep / retake threshold was chosen on my first photo set and, on my held-out photos, it also rejects many good ones. In the example above, the shot it picks as best is the one I rated lowest for glare.
+The script finds the frame, crops to the glass and scores it. Ranking several shots works better than the keep / retake threshold, which was chosen on my first photo set and also rejects many good photos. In the example above, the shot it picks is the one I rated lowest for glare.
 
 ## Repository
 
