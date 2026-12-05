@@ -6,11 +6,14 @@
   <img src="https://img.shields.io/badge/PyTorch-ResNet--50-ee4c2c?logo=pytorch&logoColor=white" alt="PyTorch">
   <img src="https://img.shields.io/badge/data-synthetic%20%2B%20134%20hand--rated%20photos-1f3a5f" alt="data">
   <img src="https://img.shields.io/badge/McGill-MGSC%20673-a6192e" alt="course">
+  <a href="https://colab.research.google.com/github/mileskv2/glare-check/blob/main/glare_check.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab"></a>
 </p>
 
 <p align="center">
   <img src="assets/hero_glare_scale.png" width="900" alt="Five of my photos rated from 1 (no glare) to 5 (severe)">
 </p>
+
+**At a glance.** Photos of framed art usually pick up reflections from the glass. I trained a ResNet-50 to score glare using only synthetic data (WikiArt paintings with COCO photos blended on top as fake reflections) and tested it on photos I took and rated by hand, plus photos of framed pictures from Open Images. Fine-tuned pre-trained models separate glare from no glare on my own held-out pieces (AUC 0.77 for the model chosen in advance, up to 0.92 for later variants), but none transfer well to other people's photos (AUC 0.50 to 0.66), where counting near-white pixels does as well. Within a piece, the model mostly ranks photos by brightness. Retraining only the final layer on my rated photos raised the AUC on other people's photos from 0.61 to 0.74, a promising but not yet statistically clear gain.
 
 ## Why detect glare and reflections instead of removing them
 
@@ -127,15 +130,45 @@ Compute was a real constraint. My Google Colab credits ran out almost every sess
 - A check for whether there is glass at all before scoring.
 - Then glare removal for the app.
 
+## Try it
+
+```bash
+pip install -r requirements.txt
+# download model_late_layers_lr1e-4_10ep.pt from the v1.0 release and put it next to predict.py
+python predict.py photo.jpg                     # glare score and keep / retake
+python predict.py shot1.jpg shot2.jpg shot3.jpg # several shots of one piece, best first
+```
+
+```
+  +3.17  retake  IMG_9414.jpg  [frame found (0.64)]  <- best shot
+ +16.99  retake  IMG_9412.jpg  [frame found (0.40)]
+ +17.60  retake  IMG_9415.jpg  [frame found (0.76)]
+```
+
+The script finds the frame, crops to the glass and scores it. Ranking several shots is the more reliable use: the keep / retake threshold was chosen on my first photo set and, on my held-out photos, it also rejects many good ones. In the example above, the shot it picks as best is the one I rated lowest for glare.
+
 ## Repository
 
 | | |
 |---|---|
 | `glare_check.ipynb` | The full project, run top to bottom with outputs |
+| `predict.py` | Score or rank your own photos with the trained model |
 | `scripts/` | Laptop training (with pauses for the fanless MacBook Air), building the Open Images set, and the real-data follow-up experiments |
 | `results/` | Scores and result tables |
 | `assets/` | Images in this README |
 
 **Data.** WikiArt (Hugging Face `huggan/wikiart`, non-commercial research use) and COCO val2017 are downloaded by the notebook and not redistributed here. Open Images photos are referenced by ID. My original photos and the trained weights are not included; some of my photos appear in the notebook outputs and in this README.
+
+## References
+
+- He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. *CVPR*.
+- Minderer, M., et al. (2022). Simple open-vocabulary object detection with vision transformers (OWL-ViT). *ECCV*.
+- Radford, A., et al. (2021). Learning transferable visual models from natural language supervision (CLIP). *ICML*.
+- Selvaraju, R. R., et al. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. *ICCV*.
+- Lin, T.-Y., et al. (2014). Microsoft COCO: Common objects in context. *ECCV*.
+- Kuznetsova, A., et al. (2020). The Open Images Dataset V4. *IJCV*.
+- huggan. WikiArt dataset, Hugging Face (`huggan/wikiart`).
+- Wan, R., et al. (2017). Benchmarking single-image reflection removal algorithms (SIR2). *ICCV*.
+- Zhu, Y., et al. (2024). Revisiting single image reflection removal in the wild. *CVPR*.
 
 **Built for** MGSC 673 (Deep Learning) at McGill. I used Claude (Anthropic) as a coding and writing assistant; the problem, the photos, the ratings and the decisions are mine.
