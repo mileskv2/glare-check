@@ -13,7 +13,9 @@
   <img src="assets/hero_glare_scale.png" width="900" alt="Five of my photos rated from 1 (no glare) to 5 (severe)">
 </p>
 
-**At a glance.** Photos of framed art usually pick up reflections from the glass. I trained a ResNet-50 to score glare using only synthetic data (WikiArt paintings with COCO photos blended on top as fake reflections) and tested it on photos I took and rated by hand, plus photos of framed pictures from Open Images. Fine-tuned pre-trained models separate glare from no glare on my own held-out pieces (AUC 0.77 for the model chosen in advance, up to 0.92 for later variants), but none transfer well to other people's photos (AUC 0.50 to 0.66), where counting near-white pixels does as well. Within a piece, the model mostly ranks photos by brightness. Retraining only the final layer on my rated photos raised the AUC on other people's photos from 0.61 to 0.74, a promising but not yet statistically clear gain.
+## Abstract
+
+Photos of framed art usually pick up reflections from the glass. I trained a ResNet-50 to score glare using only synthetic data (WikiArt paintings with COCO photos blended on top as fake reflections) and tested it on photos I took and rated by hand, plus photos of framed pictures from Open Images. Fine-tuned pre-trained models separate glare from no glare on my own held-out pieces (AUC 0.77 for the model chosen in advance, up to 0.92 for later variants), but none transfer well to other people's photos (AUC 0.50 to 0.66), where counting near-white pixels does as well. Within a piece, the model mostly ranks photos by brightness. Retraining only the final layer on my rated photos raised the AUC on other people's photos from 0.61 to 0.74, a promising but not yet statistically clear gain.
 
 ## Why detect glare and reflections instead of removing them
 
