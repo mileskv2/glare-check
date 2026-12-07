@@ -48,11 +48,11 @@ The script finds the frame, crops to the glass and scores it. It runs on a CPU, 
 
 ## Why detect glare and reflections instead of removing them
 
-I'm building a mobile app that works with phone photos of framed art. Once most of the interface was built, I hit a problem: every photo I took of one of my own framed pieces looked bad because of reflections in the glass. Apple's built-in rectangle detection found the piece and straightened it well enough. For glare, I first tried a parallax approach, where the user moves the camera and only the best frame is kept, but most frames still had reflections in them. Then I tried flash subtraction, taking one photo with flash and one without and subtracting them so the room's reflections cancel out. It worked sometimes, but not reliably.
+I'm building a mobile app that works with phone photos of framed art. Once most of the interface was built, I noticed that every photo I took of one of my own framed pieces looked bad because of reflections in the glass. Apple's built-in rectangle detection found the piece and straightened it well enough. For glare, I first tried a parallax approach, where the user moves the camera and only the best frame is kept, but most frames still had reflections in them. Then I tried flash subtraction, taking one photo with flash and one without and subtracting them so the room's reflections cancel out. It sometimes worked, but not reliably enough to count on.
 
-Since nothing removed glare and reflections consistently, I decided the app at least needs a quality check that tells the user to retake a photo before it is saved. The model gives every capture a glare score, and the app can either ask for a retake when the score is too high or keep the lowest-scoring photo when the user takes several (best-of-N). Removing glare is the next step, but it needs a big dataset with many photos of the same pieces, which I don't have.
+Nothing removed glare and reflections consistently, so I decided the app at least needs a quality check that tells the user to retake a photo before it is saved. The model gives every capture a glare score, and the app can either ask for a retake when the score is too high or keep the lowest-scoring photo when the user takes several (best-of-N). Removing glare is the next step, but it needs a big dataset with many photos of the same pieces, which I don't have.
 
-By glare I mean anything the glass adds to the photo: bright hotspots from lamps and windows, and reflections of the room, the doorway or me holding the phone. The question for this project is whether a model trained only on synthetic reflections can score real photos of framed art, and what the model is actually responding to.
+By glare I mean anything the glass adds to the photo: bright hotspots from lamps and windows, and reflections of the room, the doorway or me holding the phone. This project asks whether a model trained only on synthetic reflections can score real photos of framed art, and what the model responds to when it does.
 
 <p align="center">
   <img src="assets/pipeline.png" width="900" alt="Find the frame, straighten it, crop to the glass, score it">
@@ -68,13 +68,13 @@ I wrote three versions of the generator, each after comparing the last one with 
   <img src="assets/synthetic_reflections.png" width="820" alt="A painting with the v2 and v3 synthetic reflections">
 </p>
 
-A logistic regression on seven colour statistics already gets 66.6% on the synthetic validation set (53.7% for guessing the majority class), so part of the fake reflection shows in the colours themselves. That's why every real test also has two simple baselines: that colour model, and the share of near-white pixels (a "bright-pixel baseline", since glare is often white).
+A logistic regression on seven colour statistics already gets 66.6% on the synthetic validation set (53.7% for guessing the majority class), so part of the fake reflection shows in the colours themselves. So every real test also has two simple baselines: that colour model, and the share of near-white pixels (a "bright-pixel baseline", since glare is often white).
 
 ## Real test photos: my own pieces and other people's
 
-**My photos.** I photographed 21 framed pieces at home, 5 to 12 photos each, at different angles and in different light (134 photos). A pretrained zero-shot detector, OWL-ViT, finds the frame; a corner fit and a perspective warp straighten it; trimming 7% per side leaves the glass area the model scores. I checked every crop by eye, then rated each from 0 (unusable) through 1 (no glare) to 5 (severe), shuffled and with the piece name hidden. A rating of 3 or more counts as glare. Set 1 (9 pieces) was used to choose models; set 2 (12 other pieces, 6 of them without glass) was held out.
+I photographed 21 framed pieces at home, 5 to 12 photos each, at different angles and in different light (134 photos). A pretrained zero-shot detector, OWL-ViT, finds the frame; a corner fit and a perspective warp straighten it; trimming 7% per side leaves the glass area the model scores. I checked every crop by eye, then rated each from 0 (unusable) through 1 (no glare) to 5 (severe), shuffled and with the piece name hidden. A rating of 3 or more counts as glare. Set 1 (9 pieces) was used to choose models; set 2 (12 other pieces, 6 of them without glass) was held out.
 
-**Other people's photos.** Since all my photos come from one phone, home and person, I also built a test from Open Images: 600 random photos with a verified "Picture frame" label. Glare is rare in random photos, so CLIP ranked them by how much each looked like "a framed picture with glare", and I took 60 top glare picks, 20 top clean picks and 40 at random. CLIP only chose what I looked at; I rated every photo myself. 47 of the 118 crops were unusable (blurry, tiny, not framed art, or blocked), leaving 71 photos, 19 rated 3 or more.
+All my photos come from one phone, one home and one person, so I also built a test from Open Images: 600 random photos with a verified "Picture frame" label. Glare is rare in random photos, so CLIP ranked them by how much each looked like "a framed picture with glare", and I took 60 top glare picks, 20 top clean picks and 40 at random. CLIP only chose what I looked at; I rated every photo myself. 47 of the 118 crops were unusable (blurry, tiny, not framed art, or blocked), leaving 71 photos, 19 rated 3 or more.
 
 ## Model and transfer-learning setups
 
@@ -89,7 +89,7 @@ The model is a ResNet-50 pre-trained on ImageNet, with its 1,000-class output la
 
 Training used cross-entropy loss, Adam, learning rate 1e-3, batch size 32 and 3 epochs of 8,000 freshly generated 224x224 images. On real photos I measured AUC (glare vs no glare), Spearman correlation with my rating, within-piece pair accuracy (for two photos of a piece with different ratings, how often the less glary one scores lower), and the average rating of the best-of-N pick.
 
-## How the experiments evolved
+## Log of experiments and changes
 
 | What I saw | What I did next |
 |---|---|
@@ -108,7 +108,7 @@ In total I trained 13 models: the four setups above, plus a lower learning rate,
 - Pre-training and fine-tuning both matter: training from scratch is worst on my held-out pieces (AUC 0.24), and a new output layer on fixed ImageNet features is also below chance (0.40).
 - A lower learning rate helped: every model trained at 1e-4 scores 0.79 to 0.92 on my held-out pieces, against 0.24 to 0.80 at 1e-3. Ten epochs gave the best ranking within a piece (pair accuracy 0.73; best-of-N pick 2.17, against 2.87 for a random pick and 2.00 at best).
 - The model I chose in advance wasn't the best one. My first photo set had only 8 clean photos, too few to choose on, and run-to-run noise (0.07 AUC between two seeds) is about as big as most of the differences between experiments.
-- None of it transfers well to other people's photos. On the Open Images set every model trained only on synthetic data is near chance (AUC 0.50 to 0.66), and counting near-white pixels does about as well (0.67). It isn't just image quality: AUC is no better on the larger frames or where the frame detector was more confident.
+- None of it transfers well to other people's photos. On the Open Images set every model trained only on synthetic data is near chance (AUC 0.50 to 0.66), and counting near-white pixels does about as well (0.67). Image quality doesn't explain it, since AUC is no better on the larger frames or where the frame detector was more confident.
 
 <p align="center">
   <img src="assets/results.png" width="900" alt="AUC with and without real data">
@@ -116,7 +116,7 @@ In total I trained 13 models: the four setups above, plus a lower learning rate,
 
 ## Is the model just reading brightness?
 
-This question kept coming back. Within a piece, the model's order often went from darkest to brightest photo: two photos of the jazz poster with similarly strong reflections ended up far apart because one was simply a darker capture. So within each piece I compared how closely the score follows the crop's brightness and how closely it follows my rating:
+I kept coming back to this. Within a piece, the model's order often went from darkest to brightest photo: two photos of the jazz poster with similarly strong reflections ended up far apart because one was simply a darker capture. So within each piece I compared how closely the score follows the crop's brightness and how closely it follows my rating:
 
 | Within-piece Spearman | Score vs brightness | Score vs my rating | vs my rating, brightness removed |
 |---|---|---|---|
@@ -125,7 +125,7 @@ This question kept coming back. Within a piece, the model's order often went fro
 | lr 1e-4, 10 epochs | +0.51 | +0.28 | +0.09 |
 | bright-pixel baseline | +0.42 | +0.55 | +0.32 |
 
-My own ratings follow brightness too: a reflection adds light, so brighter captures of a piece really do tend to have more glare, and the two are hard to separate. The models follow brightness about as much as I do, but once brightness is removed they know almost nothing more, while the bright-pixel share still does. The model ranks by overall brightness and haze and misses local cues, like a lamp reflected in a photo the phone darkened. Scaling every crop to the same brightness before scoring didn't help, so a fix would have to come from training.
+My own ratings follow brightness too: a reflection adds light, so brighter captures of a piece do tend to have more glare, and the two are hard to separate. The models follow brightness about as much as I do, but once brightness is removed they add almost nothing, while the bright-pixel share still does. The model ranks by overall brightness and haze and misses local cues, like a lamp reflected in a photo the phone darkened. Scaling every crop to the same brightness before scoring didn't help, so a fix would have to come from training.
 
 ## Where the model looks (Grad-CAM)
 
@@ -141,15 +141,17 @@ Since the training data looked like the limit, after the main run I trained on m
 
 - A new final layer trained on my photos raised the AUC on other people's photos for every synthetic-trained network, from 0.61 to 0.74 for the 10-epoch model (only 19 glare photos in that set, so not yet conclusive).
 - Fine-tuning the last block as well gave 0.69, no better than the new layer alone, which makes sense with 128 photos.
-- Starting from plain ImageNet instead was much worse on my held-out pieces (0.33), so the synthetic training is what made the features useful.
+- Starting from plain ImageNet instead was much worse on my held-out pieces (0.33), so the synthetic training made the features useful.
 - Eight hand-made features (brightness, contrast, hotspot statistics) trained on my ratings did about as well on other people's photos (0.72), but much worse on my own pieces (0.71 against 0.90).
-- A ranking model trained on pairs of photos of the same piece gave the best ordering on pieces it hadn't seen (pair accuracy up to 0.75, against 0.67), which is what picking the best shot needs.
+- A ranking model trained on pairs of photos of the same piece gave the best ordering on pieces it hadn't seen (pair accuracy up to 0.75, against 0.67), and picking the best shot depends on that ordering.
+
+## Main takeaway
+
+The biggest gap is between synthetic and real reflections. The synthetic ones cover the whole image and only add light, while real glare and reflections include local hotspots, haze, silhouettes, camera flash and the phone's own exposure changes. A model trained on the synthetic ones learns "brighter and hazier means glare", which is why it ranks by brightness and why it is near chance on other people's photos. The more realistic v2 and v3 generators didn't change that, but training only the final layer on 128 of my rated photos closed part of the gap (0.61 to 0.74 on other people's photos).
 
 ## Limitations
 
-The biggest limitation is the gap between synthetic and real reflections. The synthetic ones cover the whole image and only add light, while real glare and reflections include local hotspots, haze, silhouettes, camera flash and the phone's own exposure changes. The real photo sets are small: one home, one kind of phone and one rater, with no re-rating to check my consistency. The score also leans on brightness and on the artwork itself, so pale or metallic work can read as glare and glare on dark captures gets missed.
-
-Compute was a real constraint. My Google Colab credits ran out almost every session, so the later models trained on my fanless M3 MacBook Air, with a script that paused training to keep it from overheating, spread out over several days. That kept almost every run at 3 epochs and allowed only one seed repeat.
+The real photo sets are small: one home, one kind of phone and one rater, with no re-rating to check my consistency. The score also leans on brightness and on the artwork itself, so pale or metallic work can read as glare and glare on dark captures gets missed.
 
 ## Next steps
 
@@ -165,11 +167,13 @@ Compute was a real constraint. My Google Colab credits ran out almost every sess
 |---|---|
 | `glare_check.ipynb` | The full project, run top to bottom with outputs |
 | `predict.py` | Score or rank your own photos with the trained model |
-| `scripts/` | Laptop training (with pauses for the fanless MacBook Air), building the Open Images set, and the real-data follow-up experiments; see [`scripts/README.md`](scripts/README.md) |
+| `scripts/` | Laptop training, building the Open Images set, and the real-data follow-up experiments; see [`scripts/README.md`](scripts/README.md) |
 | `results/` | Scores and result tables |
 | `assets/` | Images in this README |
 
-**Data.** WikiArt (Hugging Face `huggan/wikiart`, non-commercial research use) and COCO val2017 are downloaded by the notebook and not redistributed here. Open Images photos are referenced by ID. My original photos are not included; some of them appear in the notebook outputs and in this README. The trained weights are in the [v1.0 release](https://github.com/mileskv2/glare-check/releases/tag/v1.0).
+### Data
+
+WikiArt (Hugging Face `huggan/wikiart`, non-commercial research use) and COCO val2017 are downloaded by the notebook and not redistributed here. Open Images photos are referenced by ID. My original photos are not included; some of them appear in the notebook outputs and in this README. The trained weights are in the [v1.0 release](https://github.com/mileskv2/glare-check/releases/tag/v1.0).
 
 ## References
 
