@@ -10,8 +10,8 @@ Steps (same method as notebook Section 7):
   5. Each candidate goes through the same frame pipeline as my own photos (OWL-ViT, corner fit,
      perspective warp, 7% inner crop), using the code copied from the notebook (cell 6.0).
 
-Output folder (upload it to the Drive project folder as `openimages`):
-  ~/glare_work/openimages/upload/openimages/{photos,frame,art}/<id>.jpg and candidates.csv
+Output folder (the notebook reads it from <project folder>/openimages):
+  $GLARE_WORK/openimages/upload/openimages/{photos,frame,art}/<id>.jpg and candidates.csv
 """
 import io, json, os, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +25,8 @@ from PIL import Image, ImageOps
 SEED = 42
 N_POOL = 600
 N_TOP_GLARE, N_TOP_CLEAN, N_RANDOM = 60, 20, 40
-WORK = os.path.expanduser("~/glare_work/openimages")
+GLARE_WORK = os.environ.get("GLARE_WORK", os.path.expanduser("~/glare_work"))  # working folder for data, crops and weights
+WORK = os.path.join(GLARE_WORK, "openimages")
 POOL = f"{WORK}/pool"
 OUT = f"{WORK}/upload/openimages"
 HERE = os.path.dirname(os.path.abspath(__file__))

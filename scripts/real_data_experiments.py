@@ -1,4 +1,4 @@
-"""Real-data experiments (exploratory; Decision_Log D28). Settings are fixed in advance and every result is reported.
+"""Real-data experiments (exploratory). Settings are fixed in advance and every result is reported.
 
 Data: own photos (set 1: 69, set 2: 59, 21 pieces, rated 1-5) and Open Images set 3 (71 rated crops).
 Tests:
@@ -25,11 +25,12 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+GLARE_WORK = os.environ.get("GLARE_WORK", os.path.expanduser("~/glare_work"))  # working folder for data, crops and weights
 OUT = os.path.join(HERE, "..", "results")
-MODEL_DIR = os.path.expanduser("~/glare_work/Deep_Learning_Final_Glare")
-OI_DIR = os.path.expanduser("~/glare_work/openimages/upload/openimages")
-OWN_CROPS = os.path.expanduser("~/glare_work/own_crops_art")
-CACHE = os.path.expanduser("~/glare_work/feature_cache"); os.makedirs(CACHE, exist_ok=True)
+MODEL_DIR = os.path.join(GLARE_WORK, "Deep_Learning_Final_Glare")
+OI_DIR = os.path.join(GLARE_WORK, "openimages/upload/openimages")
+OWN_CROPS = os.path.join(GLARE_WORK, "own_crops_art")
+CACHE = os.path.join(GLARE_WORK, "feature_cache"); os.makedirs(CACHE, exist_ok=True)
 torch.set_num_threads(4)
 device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 SEED = 42

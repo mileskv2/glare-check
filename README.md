@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/PyTorch-ResNet--50-ee4c2c?logo=pytorch&logoColor=white" alt="PyTorch">
   <img src="https://img.shields.io/badge/data-synthetic%20%2B%20134%20hand--rated%20photos-1f3a5f" alt="data">
   <img src="https://img.shields.io/badge/McGill-MGSC%20673-a6192e" alt="course">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license"></a>
   <a href="https://colab.research.google.com/github/mileskv2/glare-check/blob/main/glare_check.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab"></a>
 </p>
 
@@ -13,15 +14,43 @@
   <img src="assets/hero_glare_scale.png" width="900" alt="Five of my photos rated from 1 (no glare) to 5 (severe)">
 </p>
 
+<p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="#why-detect-glare-and-reflections-instead-of-removing-them">Why</a> ·
+  <a href="#training-on-synthetic-reflections">Data</a> ·
+  <a href="#model-and-transfer-learning-setups">Model</a> ·
+  <a href="#results-on-real-photos">Results</a> ·
+  <a href="#limitations">Limitations</a> ·
+  <a href="#repository">Repository</a>
+</p>
+
 ## Abstract
 
 Photos of framed art usually pick up reflections from the glass. I trained a ResNet-50 to score glare using only synthetic data (WikiArt paintings with COCO photos blended on top as fake reflections) and tested it on photos I took and rated by hand, plus photos of framed pictures from Open Images. Fine-tuned pre-trained models separate glare from no glare on my own held-out pieces (AUC 0.77 for the model chosen in advance, up to 0.92 for later variants), but none transfer well to other people's photos (AUC 0.50 to 0.66), where counting near-white pixels does as well. Within a piece, the model mostly ranks photos by brightness. Retraining only the final layer on my rated photos raised the AUC on other people's photos from 0.61 to 0.74, a promising but not yet statistically clear gain.
 
+## Try it
+
+```bash
+pip install -r requirements.txt
+# download model_late_layers_lr1e-4_10ep.pt from the v1.0 release and put it next to predict.py
+# (or: gh release download v1.0 -R mileskv2/glare-check -p '*.pt')
+python predict.py photo.jpg                     # glare score and keep / retake
+python predict.py shot1.jpg shot2.jpg shot3.jpg # several shots of one piece, best first
+```
+
+```
+  +3.17  retake  IMG_9414.jpg  [frame found (0.64)]  <- best shot
+ +16.99  retake  IMG_9412.jpg  [frame found (0.40)]
+ +17.60  retake  IMG_9415.jpg  [frame found (0.76)]
+```
+
+The script finds the frame, crops to the glass and scores it. It runs on a CPU, an Apple GPU or CUDA, and the first run downloads the OWL-ViT frame detector from Hugging Face. Ranking several shots works better than the keep / retake threshold, which was chosen on my first photo set and also rejects many good photos. In the example above, the shot it picks is the one I rated lowest for glare.
+
 ## Why detect glare and reflections instead of removing them
 
-I'm building an app where artists and collectors share their artwork on a scrollable "wall". Once most of the mobile interface was built, I hit a problem: every photo I took of one of my own framed pieces looked bad in the app because of reflections in the glass. Apple's built-in rectangle detection found the piece and straightened it well enough. For glare, I first tried a parallax approach, where the user moves the camera and only the best frame is kept, but most frames still had reflections in them. Then I tried flash subtraction, taking one photo with flash and one without and subtracting them so the room's reflections cancel out. It worked sometimes, but not reliably.
+I'm building a mobile app that works with phone photos of framed art. Once most of the interface was built, I hit a problem: every photo I took of one of my own framed pieces looked bad because of reflections in the glass. Apple's built-in rectangle detection found the piece and straightened it well enough. For glare, I first tried a parallax approach, where the user moves the camera and only the best frame is kept, but most frames still had reflections in them. Then I tried flash subtraction, taking one photo with flash and one without and subtracting them so the room's reflections cancel out. It worked sometimes, but not reliably.
 
-Since nothing removed glare and reflections consistently, I decided the app at least needs a quality check that tells the user to retake a photo before it goes on their wall. The model gives every capture a glare score, and the app can either ask for a retake when the score is too high or keep the lowest-scoring photo when the user takes several (best-of-N). Removing glare is the next step, but it needs a big dataset with many photos of the same pieces, which I don't have.
+Since nothing removed glare and reflections consistently, I decided the app at least needs a quality check that tells the user to retake a photo before it is saved. The model gives every capture a glare score, and the app can either ask for a retake when the score is too high or keep the lowest-scoring photo when the user takes several (best-of-N). Removing glare is the next step, but it needs a big dataset with many photos of the same pieces, which I don't have.
 
 By glare I mean anything the glass adds to the photo: bright hotspots from lamps and windows, and reflections of the room, the doorway or me holding the phone. The question for this project is whether a model trained only on synthetic reflections can score real photos of framed art, and what the model is actually responding to.
 
@@ -130,34 +159,17 @@ Compute was a real constraint. My Google Colab credits ran out almost every sess
 - A check for whether there is glass at all before scoring.
 - Then glare removal for the app.
 
-## Try it
-
-```bash
-pip install -r requirements.txt
-# download model_late_layers_lr1e-4_10ep.pt from the v1.0 release and put it next to predict.py
-python predict.py photo.jpg                     # glare score and keep / retake
-python predict.py shot1.jpg shot2.jpg shot3.jpg # several shots of one piece, best first
-```
-
-```
-  +3.17  retake  IMG_9414.jpg  [frame found (0.64)]  <- best shot
- +16.99  retake  IMG_9412.jpg  [frame found (0.40)]
- +17.60  retake  IMG_9415.jpg  [frame found (0.76)]
-```
-
-The script finds the frame, crops to the glass and scores it. Ranking several shots works better than the keep / retake threshold, which was chosen on my first photo set and also rejects many good photos. In the example above, the shot it picks is the one I rated lowest for glare.
-
 ## Repository
 
 | | |
 |---|---|
 | `glare_check.ipynb` | The full project, run top to bottom with outputs |
 | `predict.py` | Score or rank your own photos with the trained model |
-| `scripts/` | Laptop training (with pauses for the fanless MacBook Air), building the Open Images set, and the real-data follow-up experiments |
+| `scripts/` | Laptop training (with pauses for the fanless MacBook Air), building the Open Images set, and the real-data follow-up experiments; see [`scripts/README.md`](scripts/README.md) |
 | `results/` | Scores and result tables |
 | `assets/` | Images in this README |
 
-**Data.** WikiArt (Hugging Face `huggan/wikiart`, non-commercial research use) and COCO val2017 are downloaded by the notebook and not redistributed here. Open Images photos are referenced by ID. My original photos and the trained weights are not included; some of my photos appear in the notebook outputs and in this README.
+**Data.** WikiArt (Hugging Face `huggan/wikiart`, non-commercial research use) and COCO val2017 are downloaded by the notebook and not redistributed here. Open Images photos are referenced by ID. My original photos are not included; some of them appear in the notebook outputs and in this README. The trained weights are in the [v1.0 release](https://github.com/mileskv2/glare-check/releases/tag/v1.0).
 
 ## References
 
@@ -170,5 +182,9 @@ The script finds the frame, crops to the glass and scores it. Ranking several sh
 - huggan. WikiArt dataset, Hugging Face (`huggan/wikiart`).
 - Wan, R., et al. (2017). Benchmarking single-image reflection removal algorithms (SIR2). *ICCV*.
 - Zhu, Y., et al. (2024). Revisiting single image reflection removal in the wild. *CVPR*.
+
+## License
+
+The code is MIT-licensed (see [LICENSE](LICENSE)). The datasets keep their own licences, and the trained weights inherit WikiArt's non-commercial research-use terms.
 
 **Built for** MGSC 673 (Deep Learning) at McGill. I used Claude (Anthropic) as a coding and writing assistant; the problem, the photos, the ratings and the decisions are mine.

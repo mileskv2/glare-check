@@ -24,10 +24,11 @@ from sklearn.pipeline import make_pipeline
 import cv2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+GLARE_WORK = os.environ.get("GLARE_WORK", os.path.expanduser("~/glare_work"))  # working folder for data, crops and weights
 OUT = os.path.join(HERE, "..", "results")
-MODEL_DIR = os.path.expanduser("~/glare_work/Deep_Learning_Final_Glare")
-OI_DIR = os.path.expanduser("~/glare_work/openimages/upload/openimages")
-CROP_DIR = os.path.expanduser("~/glare_work/own_crops_art"); os.makedirs(CROP_DIR, exist_ok=True)
+MODEL_DIR = os.path.join(GLARE_WORK, "Deep_Learning_Final_Glare")
+OI_DIR = os.path.join(GLARE_WORK, "openimages/upload/openimages")
+CROP_DIR = os.path.join(GLARE_WORK, "own_crops_art"); os.makedirs(CROP_DIR, exist_ok=True)
 torch.set_num_threads(4)
 device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 

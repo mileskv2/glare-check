@@ -1,4 +1,4 @@
-"""Part 2 of the real-data experiments (Decision_Log D28): fine-tune layer4 + head on REAL photos.
+"""Part 2 of the real-data experiments: fine-tune layer4 + head on REAL photos.
 
 Configs (fixed in advance), 3 seeds each:
   a  start from late_layers_lr1e-4_10ep (synthetic training), brightness jitter ON
@@ -17,10 +17,11 @@ from scipy.stats import spearmanr
 from sklearn.metrics import roc_auc_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+GLARE_WORK = os.environ.get("GLARE_WORK", os.path.expanduser("~/glare_work"))  # working folder for data, crops and weights
 OUT = os.path.join(HERE, "..", "results")
-MODEL_DIR = os.path.expanduser("~/glare_work/Deep_Learning_Final_Glare")
-OI_DIR = os.path.expanduser("~/glare_work/openimages/upload/openimages")
-OWN_CROPS = os.path.expanduser("~/glare_work/own_crops_art")
+MODEL_DIR = os.path.join(GLARE_WORK, "Deep_Learning_Final_Glare")
+OI_DIR = os.path.join(GLARE_WORK, "openimages/upload/openimages")
+OWN_CROPS = os.path.join(GLARE_WORK, "own_crops_art")
 device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 torch.set_num_threads(4)
 
