@@ -19,6 +19,7 @@
   <a href="#why-detect-glare-and-reflections-instead-of-removing-them">Why</a> ·
   <a href="#training-on-synthetic-reflections">Data</a> ·
   <a href="#model-and-transfer-learning-setups">Model</a> ·
+  <a href="#checked-against-karpathys-training-recipe">Recipe</a> ·
   <a href="#results-on-real-photos">Results</a> ·
   <a href="#limitations">Limitations</a> ·
   <a href="#repository">Repository</a>
@@ -102,6 +103,25 @@ Training used cross-entropy loss, Adam, learning rate 1e-3, batch size 32 and 3 
 | Synthetic-only training transferred poorly to other people's photos | Trained a final layer, the last block and a ranking model on my rated photos |
 
 In total I trained 13 models: the four setups above, plus a lower learning rate, the v2 generator, a v2 + v3 mix, 10 epochs, batch sizes 16 and 64, and a repeat with a different random seed.
+
+## Checked against Karpathy's training recipe
+
+Looking back, I checked the project against Andrej Karpathy's [A Recipe for Training Neural Networks](https://karpathy.github.io/2019/04/25/recipe/), which lays out the order to train in: look at the data, build a simple end-to-end pipeline with baselines, overfit, regularize, tune, then squeeze out the rest. Most of the steps are here, and the gaps are listed as well.
+
+| Stage | What this project did | Where | Gap |
+|---|---|---|---|
+| 1. Look at the data | Viewed paintings, reflections and every real crop by eye; put synthetic images next to my real photos, which led to the v2 and v3 generators | notebook §1.1, 4.1, 6.3, 10.5 | |
+| 2. End-to-end pipeline and baselines | Fixed random seeds; a colour-statistics baseline (66.6% vs 53.7% for the majority class) and a bright-pixel baseline on every real test; a timing check before the full runs; a repeat with a different seed to measure noise (0.07 AUC) | §0, 4.2, 5.3, 9.5 | No check of the loss at initialisation (should be about ln 2 = 0.69 for two classes), and no test that the model can overfit one batch |
+| 3. Overfit | Not reached on purpose: every epoch draws new reflections, so the network never sees the same image twice. Validation loss stays with training loss (chart below) | §5.5 | Never confirmed the model *can* memorise the data, which is the check that rules out pipeline bugs |
+| 4. Regularize | The problem turned out to be the gap from synthetic to real photos, not overfitting. More realistic data (v2 and v3 generators) and a little real data (a new final layer trained on 128 rated photos) were the fixes | §3.1, 3.2, 11 | No weight decay, dropout or standard augmentation was tried |
+| 5. Tune | One change at a time: learning rate (1e-3 vs 1e-4, the biggest gain), 3 vs 10 epochs, batch size 16, 32 and 64, frozen vs fine-tuned layers | §5.4, 9 | A small grid, with differences close to seed noise |
+| 6. Squeeze | A ranking model on pairs of photos of the same piece gave the best best-of-N ordering | §11 | No ensembles or test-time augmentation |
+
+<p align="center">
+  <img src="assets/training_curves.png" width="900" alt="Training and validation loss per epoch for the four setups">
+</p>
+
+The pretrained setups reach a much lower loss than training from scratch, and validation loss tracks training loss in every run, except a small rise in the third epoch of the layer3/layer4 run. The synthetic task is learned well, so the weak results on other people's photos come from how different real glare looks, not from overfitting.
 
 ## Results on real photos
 
