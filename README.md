@@ -32,6 +32,7 @@ Photos of framed art usually pick up reflections from the glass. I trained a Res
 ## Try it
 
 ```bash
+git clone https://github.com/mileskv2/glare-check.git && cd glare-check
 pip install -r requirements.txt
 # download model_late_layers_lr1e-4_10ep.pt from the v1.0 release and put it next to predict.py
 # (or: gh release download v1.0 -R mileskv2/glare-check -p '*.pt')
